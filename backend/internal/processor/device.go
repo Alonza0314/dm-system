@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 )
 
 func (p *Processor) GetDevices(cate string) (*model.ResponseGetDevices, *model.ErrorDetail) {
@@ -48,6 +49,10 @@ func (p *Processor) GetDevices(cate string) (*model.ResponseGetDevices, *model.E
 
 		response.Devices = append(response.Devices, device)
 	}
+
+	sort.Slice(response.Devices, func(i, j int) bool {
+		return response.Devices[i].Id < response.Devices[j].Id
+	})
 
 	return response, nil
 }
@@ -316,7 +321,7 @@ func (p *Processor) DeleteDevice(cate, dev string) (*model.ResponseDeleteDevice,
 		}
 	}
 
-	if err := p.DmContext.Db().Remove(constant.COLL_HISTORY, p.DmContext.Db().GetHistoryKey(cate, dev)); err != nil && err.Error() != "bucket not found"  {
+	if err := p.DmContext.Db().Remove(constant.COLL_HISTORY, p.DmContext.Db().GetHistoryKey(cate, dev)); err != nil && err.Error() != "bucket not found" {
 		p.ProcLog.Errorf("failed to remove device history: %v", err)
 	}
 

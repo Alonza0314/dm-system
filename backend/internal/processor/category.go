@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 )
 
 func (p *Processor) GetCategories() (*model.ResponseGetCategories, *model.ErrorDetail) {
@@ -34,6 +35,10 @@ func (p *Processor) GetCategories() (*model.ResponseGetCategories, *model.ErrorD
 
 		response.Categories = append(response.Categories, category)
 	}
+
+	sort.Slice(response.Categories, func(i, j int) bool {
+		return response.Categories[i].Id < response.Categories[j].Id
+	})
 
 	return response, nil
 }
