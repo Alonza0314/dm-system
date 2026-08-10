@@ -40,6 +40,12 @@
   margin-bottom: var(--space-xl);
 }
 
+.tableToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-md);
+}
+
 .tableWrap {
   overflow-x: auto;
   border: 1px solid var(--color-hairline);
