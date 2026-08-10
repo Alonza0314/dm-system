@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Button from '../../components/button/button'
 import Modal from '../../components/modal/modal'
 import NotificationContainer from '../../components/notifications/NotificationContainer'
+import SearchBox from '../../components/searchBox/searchBox'
 import { useNotifications } from '../../hooks/useNotifications'
 import { useCategoryContext } from '../../context/CategoryContext'
 import { deviceApi } from '../../apiClient'
@@ -48,6 +49,21 @@ export default function CategoryDevicesPage() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
 
   const [qrModal, setQrModal] = useState<QrModalState | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+
+  const filteredDevices = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase()
+    if (!term) return devices
+    return devices.filter((device) =>
+      [
+        device.name,
+        device.status,
+        device.user,
+        formatTimestamp(device.lastBorrow),
+        formatTimestamp(device.lastReturn),
+      ].some((field) => String(field ?? '').toLowerCase().includes(term))
+    )
+  }, [devices, searchTerm])
 
   const fetchDevices = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true)
@@ -148,6 +164,10 @@ export default function CategoryDevicesPage() {
 
       {error && <p className={styles.tableError}>{error}</p>}
 
+      <div className={styles.tableToolbar}>
+        <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search..." />
+      </div>
+
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -161,7 +181,7 @@ export default function CategoryDevicesPage() {
             </tr>
           </thead>
           <tbody>
-            {devices.map((device) => (
+            {filteredDevices.map((device) => (
               <tr key={device.name}>
                 <td>{device.name}</td>
                 <td>
@@ -197,9 +217,11 @@ export default function CategoryDevicesPage() {
                 </td>
               </tr>
             ))}
-            {!isLoading && devices.length === 0 && (
+            {!isLoading && filteredDevices.length === 0 && (
               <tr>
-                <td colSpan={6} className={styles.tableEmpty}>No devices yet.</td>
+                <td colSpan={6} className={styles.tableEmpty}>
+                  {devices.length === 0 ? 'No devices yet.' : 'No devices match your search.'}
+                </td>
               </tr>
             )}
           </tbody>

@@ -4,6 +4,7 @@ import type { Device, HistoryEntry } from '../../api'
 import { deviceApi, historyApi } from '../../apiClient'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import Button from '../../components/button/button'
+import SearchBox from '../../components/searchBox/searchBox'
 import panelStyles from '../../styles/dashboard-panel.module.css'
 import styles from './device-detail-page.module.css'
 
@@ -43,6 +44,7 @@ export default function DeviceDetailPage() {
   const [isHistoryLoading, setIsHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
+  const [searchTerm, setSearchTerm] = useState('')
 
   const fetchDevice = useCallback((silent = false) => {
     if (!silent) setIsLoading(true)
@@ -85,12 +87,25 @@ export default function DeviceDetailPage() {
     fetchHistory()
   }, [fetchHistory])
 
-  const historyPageCount = Math.max(1, Math.ceil(history.length / HISTORY_PAGE_SIZE))
+  const filteredHistory = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase()
+    if (!term) return history
+    return history.filter((entry) =>
+      [entry.user, formatTimestamp(entry.lastBorrow), formatTimestamp(entry.lastReturn)]
+        .some((field) => String(field ?? '').toLowerCase().includes(term))
+    )
+  }, [history, searchTerm])
+
+  const historyPageCount = Math.max(1, Math.ceil(filteredHistory.length / HISTORY_PAGE_SIZE))
 
   const visibleHistory = useMemo(() => {
     const start = (historyPage - 1) * HISTORY_PAGE_SIZE
-    return history.slice(start, start + HISTORY_PAGE_SIZE)
-  }, [history, historyPage])
+    return filteredHistory.slice(start, start + HISTORY_PAGE_SIZE)
+  }, [filteredHistory, historyPage])
+
+  useEffect(() => {
+    setHistoryPage(1)
+  }, [searchTerm])
 
   return (
     <section className={panelStyles.tile}>
@@ -133,6 +148,10 @@ export default function DeviceDetailPage() {
 
           {historyError && <p className={panelStyles.tableError}>{historyError}</p>}
 
+          <div className={panelStyles.tableToolbar}>
+            <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search..." />
+          </div>
+
           <div className={panelStyles.tableWrap}>
             <table className={panelStyles.table}>
               <thead>
@@ -150,16 +169,18 @@ export default function DeviceDetailPage() {
                     <td>{formatTimestamp(entry.lastReturn)}</td>
                   </tr>
                 ))}
-                {!isHistoryLoading && history.length === 0 && (
+                {!isHistoryLoading && filteredHistory.length === 0 && (
                   <tr>
-                    <td colSpan={3} className={panelStyles.tableEmpty}>No history yet.</td>
+                    <td colSpan={3} className={panelStyles.tableEmpty}>
+                      {history.length === 0 ? 'No history yet.' : 'No history matches your search.'}
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
 
-          {history.length > 0 && (
+          {filteredHistory.length > 0 && (
             <div className={styles.paginationBar}>
               <Button
                 variant="secondary"

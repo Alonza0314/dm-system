@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../../components/button/button'
 import Modal from '../../components/modal/modal'
 import NotificationContainer from '../../components/notifications/NotificationContainer'
+import SearchBox from '../../components/searchBox/searchBox'
 import { useNotifications } from '../../hooks/useNotifications'
 import { useCategoryContext } from '../../context/CategoryContext'
 import { getErrorMessage } from '../../utils/getErrorMessage'
@@ -18,6 +19,16 @@ export default function CategoryPanel() {
   const [isSubmitting, setSubmitting] = useState(false)
   const [confirmTarget, setConfirmTarget] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+
+  const filteredCategories = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase()
+    if (!term) return categories
+    return categories.filter((category) =>
+      [category.name, category.idle_device, category.using_device]
+        .some((field) => String(field ?? '').toLowerCase().includes(term))
+    )
+  }, [categories, searchTerm])
 
   function openCreate() {
     setName('')
@@ -72,6 +83,10 @@ export default function CategoryPanel() {
 
       {error && <p className={styles.tableError}>{error}</p>}
 
+      <div className={styles.tableToolbar}>
+        <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search..." />
+      </div>
+
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -83,7 +98,7 @@ export default function CategoryPanel() {
             </tr>
           </thead>
           <tbody>
-            {categories.map((category) => (
+            {filteredCategories.map((category) => (
               <tr key={category.name}>
                 <td>
                   <Link
@@ -106,9 +121,11 @@ export default function CategoryPanel() {
                 </td>
               </tr>
             ))}
-            {!isLoading && categories.length === 0 && (
+            {!isLoading && filteredCategories.length === 0 && (
               <tr>
-                <td colSpan={4} className={styles.tableEmpty}>No categories yet.</td>
+                <td colSpan={4} className={styles.tableEmpty}>
+                  {categories.length === 0 ? 'No categories yet.' : 'No categories match your search.'}
+                </td>
               </tr>
             )}
           </tbody>
